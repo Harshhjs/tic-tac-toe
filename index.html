@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      font-family: Arial, sans-serif;
+      margin: 0;
+    }
+    .container {
+      text-align: center;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 90%;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .player-inputs {
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .player-inputs input {
+      flex: 1;
+      padding: 8px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 1rem;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px auto;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      background: #fefefe;
+      border: 3px solid #444;
+      font-size: 2.5rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: background 0.3s ease, transform 0.2s;
+    }
+    .cell:hover {
+      background: #f0f8ff;
+      transform: scale(1.05);
+    }
+    .cell.X {
+      color: #ff4757;
+    }
+    .cell.O {
+      color: #1e90ff;
+    }
+    .winner {
+      animation: glow 1s infinite alternate;
+    }
+    @keyframes glow {
+      from { box-shadow: 0 0 10px #ffd32a; }
+      to { box-shadow: 0 0 20px #ffa502; }
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #222;
+    }
+    .buttons {
+      margin-top: 15px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .reset {
+      background: #ff6b81;
+      color: white;
+    }
+    .reset:hover {
+      background: #ff4757;
+    }
+    .newgame {
+      background: #2ed573;
+      color: white;
+    }
+    .newgame:hover {
+      background: #1eae60;
+    }
+    .scoreboard {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      display: flex;
+      justify-content: space-around;
+    }
+    @media (max-width: 500px) {
+      .cell {
+        width: 80px;
+        height: 80px;
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tic Tac Toe 🎮</h1>
+    <div class="player-inputs">
+      <input id="playerX" type="text" placeholder="Player X Name" />
+      <input id="playerO" type="text" placeholder="Player O Name" />
+    </div>
+    <div class="board" id="board"></div>
+    <div class="status" id="status">Next Player: X</div>
+    <div class="buttons">
+      <button class="reset" onclick="resetGame()">Reset Round</button>
+      <button class="newgame" onclick="newGame()">New Game</button>
+    </div>
+    <div class="scoreboard">
+      <div>⭐ <span id="playerXName">X</span>: <span id="xScore">0</span></div>
+      <div>⭕ <span id="playerOName">O</span>: <span id="oScore">0</span></div>
+    </div>
+  </div>
+
+  <script>
+    let board = Array(9).fill(null);
+    let xIsNext = true;
+    let xScore = 0;
+    let oScore = 0;
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const xScoreElement = document.getElementById("xScore");
+    const oScoreElement = document.getElementById("oScore");
+    const playerXNameElement = document.getElementById("playerXName");
+    const playerONameElement = document.getElementById("playerOName");
+    const inputX = document.getElementById("playerX");
+    const inputO = document.getElementById("playerO");
+
+    let clickSound = new Audio("https://www.fesliyanstudios.com/play-mp3/387");
+    let winSound = new Audio("https://www.fesliyanstudios.com/play-mp3/4386");
+
+    function render() {
+      boardElement.innerHTML = "";
+      board.forEach((cell, i) => {
+        const div = document.createElement("div");
+        div.className = "cell " + (cell ? cell : "");
+        div.innerText = cell ? cell : "";
+        div.addEventListener("click", () => handleClick(i));
+        boardElement.appendChild(div);
+      });
+      const winnerLine = calculateWinner(board);
+      if (winnerLine) {
+        const winner = board[winnerLine[0]];
+        statusElement.innerText = `Winner: ${getPlayerName(winner)}`;
+        winSound.play();
+        if (winner === "X") xScore++;
+        if (winner === "O") oScore++;
+        updateScore();
+        highlightWinner(winnerLine);
+      } else if (!board.includes(null)) {
+        statusElement.innerText = "It's a Draw!";
+      } else {
+        statusElement.innerText = `Next Player: ${getPlayerName(xIsNext ? "X" : "O")}`;
+      }
+    }
+
+    function handleClick(i) {
+      if (board[i] || calculateWinner(board)) return;
+      board[i] = xIsNext ? "X" : "O";
+      xIsNext = !xIsNext;
+      clickSound.play();
+      render();
+    }
+
+    function calculateWinner(squares) {
+      const lines = [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+        [0, 3, 6],
+        [1, 4, 7],
+        [2, 5, 8],
+        [0, 4, 8],
+        [2, 4, 6],
+      ];
+      for (let [a, b, c] of lines) {
+        if (squares[a] && squares[a] === squares[b] && squares[a] === squares[c]) {
+          return [a, b, c];
+        }
+      }
+      return null;
+    }
+
+    function highlightWinner(line) {
+      line.forEach(i => {
+        boardElement.children[i].classList.add("winner");
+      });
+    }
+
+    function resetGame() {
+      board = Array(9).fill(null);
+      xIsNext = true;
+      render();
+    }
+
+    function newGame() {
+      xScore = 0;
+      oScore = 0;
+      updateScore();
+      resetGame();
+    }
+
+    function updateScore() {
+      xScoreElement.innerText = xScore;
+      oScoreElement.innerText = oScore;
+    }
+
+    function getPlayerName(symbol) {
+      return symbol === "X" ? (inputX.value || "X") : (inputO.value || "O");
+    }
+
+    inputX.addEventListener("input", () => {
+      playerXNameElement.innerText = inputX.value || "X";
+      render();
+    });
+
+    inputO.addEventListener("input", () => {
+      playerONameElement.innerText = inputO.value || "O";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
